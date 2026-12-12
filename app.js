@@ -101,10 +101,12 @@ function esc(str) {
 
 // --- Datenzugriff (GitHub API oder lokaler Repo-Modus) ---
 
-async function ghGetFile(relPath) {
+async function ghGetFile(relPath, { throwOn404 = false } = {}) {
   const { owner, repo, branch, basePath, token } = state.cfg;
+  const cleanOwner = owner.replace(/^https?:\/\/github\.com\//i, '').replace(/^\/|\/$/g, '');
+  const cleanRepo = repo.replace(/^https?:\/\/github\.com\/[^/]+\//i, '').replace(/\.git$/i, '').replace(/^\/|\/$/g, '');
   const cleanPath = [basePath.replace(/^\/|\/$/g, ''), relPath.replace(/^\//, '')].filter(Boolean).join('/');
-  const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${cleanPath.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`;
+  const url = `https://api.github.com/repos/${encodeURIComponent(cleanOwner)}/${encodeURIComponent(cleanRepo)}/contents/${cleanPath.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(branch)}`;
   const res = await fetch(url, {
     headers: {
       Authorization: `Bearer ${token}`,
@@ -112,16 +114,26 @@ async function ghGetFile(relPath) {
     },
     cache: 'no-store',
   });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`GitHub ${res.status}: ${res.statusText}`);
+  if (res.status === 404 && !throwOn404) return null;
+  if (!res.ok) {
+    if (res.status === 404) {
+      throw new Error(`HTTP 404 für „${cleanOwner}/${cleanRepo}@${branch}:${cleanPath}“. Prüfe Schreibweise und ob dein Token unter „Repository access“ Zugriff auf das Repo sowie unter „Repository permissions“ → „Contents: Read and write“ hat.`);
+    }
+    if (res.status === 401 || res.status === 403) {
+      throw new Error(`HTTP ${res.status} (Zugriff verweigert). Prüfe, ob das Token vollständig kopiert ist und „Contents: Read and write“ besitzt.`);
+    }
+    throw new Error(`GitHub HTTP ${res.status}: ${res.statusText}`);
+  }
   const data = await res.json();
   return { content: decodeBase64Utf8(data.content), sha: data.sha };
 }
 
 async function ghPutFile(relPath, textContent, sha, message) {
   const { owner, repo, branch, basePath, token } = state.cfg;
+  const cleanOwner = owner.replace(/^https?:\/\/github\.com\//i, '').replace(/^\/|\/$/g, '');
+  const cleanRepo = repo.replace(/^https?:\/\/github\.com\/[^/]+\//i, '').replace(/\.git$/i, '').replace(/^\/|\/$/g, '');
   const cleanPath = [basePath.replace(/^\/|\/$/g, ''), relPath.replace(/^\//, '')].filter(Boolean).join('/');
-  const url = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${cleanPath.split('/').map(encodeURIComponent).join('/')}`;
+  const url = `https://api.github.com/repos/${encodeURIComponent(cleanOwner)}/${encodeURIComponent(cleanRepo)}/contents/${cleanPath.split('/').map(encodeURIComponent).join('/')}`;
   const body = {
     message,
     content: encodeBase64Utf8(textContent),
@@ -141,9 +153,9 @@ async function ghPutFile(relPath, textContent, sha, message) {
   return await res.json();
 }
 
-async function fetchJsonResource(relPath) {
+async function fetchJsonResource(relPath, opts = {}) {
   if (state.mode === 'github') {
-    const file = await ghGetFile(relPath);
+    const file = await ghGetFile(relPath, opts);
     if (!file) return null;
     return { json: JSON.parse(file.content), sha: file.sha };
   }
@@ -276,7 +288,7 @@ async function bootstrap() {
 async function loadIndexAndFeedback() {
   root.innerHTML = `<div class="loading-state"><p class="eyebrow">WIRD GELADEN</p><p class="loading-text">Ausgaben werden abgerufen…</p></div>`;
   try {
-    const idxRes = await fetchJsonResource('ausgaben/index.json');
+    const idxRes = await fetchJsonResource('ausgaben/index.json', { throwOn404: true });
     if (!idxRes?.json?.ausgaben?.length) {
       throw new Error('Keine Ausgaben in ausgaben/index.json gefunden.');
     }
