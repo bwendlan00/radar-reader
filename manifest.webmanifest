@@ -1,0 +1,17 @@
+{
+  "name": "Weekly Radar · Editorial Briefing",
+  "short_name": "Weekly Radar",
+  "description": "Privates Editorial Briefing für AI, Setup-Review und Events.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F9F7F2",
+  "theme_color": "#F9F7F2",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

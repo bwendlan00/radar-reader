@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#F9F7F2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#131210" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>Weekly Radar · Editorial Briefing</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="masthead" id="masthead">
+    <div class="masthead-inner">
+      <div class="masthead-left">
+        <a href="#ai/latest" class="brand" id="brand-link">
+          <span class="brand-mark" aria-hidden="true">◆</span>
+          <span class="brand-title">Weekly Radar</span>
+        </a>
+        <div class="edition-picker-wrap">
+          <label for="kw-select" class="sr-only">Kalenderwoche wählen</label>
+          <select id="kw-select" class="kw-select" aria-label="Kalenderwoche"></select>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" aria-label="Ausgabe wählen">
+        <button type="button" class="mode-tab" data-view="ai" id="tab-ai">AI &amp; Setup</button>
+        <button type="button" class="mode-tab" data-view="events" id="tab-events">Event Radar</button>
+        <button type="button" class="mode-tab" data-view="saved" id="tab-saved">
+          Gemerkt <span class="tab-count" id="saved-count" hidden>0</span>
+        </button>
+      </nav>
+
+      <div class="masthead-right">
+        <button type="button" class="sync-pill" id="sync-status" title="Feedback-Synchronisation">
+          <span class="sync-dot" aria-hidden="true"></span>
+          <span class="sync-label">Bereit</span>
+        </button>
+        <button type="button" class="icon-btn" id="theme-toggle" title="Darstellung wechseln" aria-label="Darstellung wechseln">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="settings-btn" title="Verbindung &amp; Einstellungen" aria-label="Einstellungen">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="app-root">
+    <div class="loading-state" id="loading-state">
+      <p class="eyebrow">WIRD GELADEN</p>
+      <p class="loading-text">Ausgabe wird aus dem Repository abgerufen…</p>
+    </div>
+  </main>
+
+  <!-- Verbindungs-Modal (keine privaten Daten im Quellcode) -->
+  <dialog class="modal" id="settings-modal" aria-labelledby="modal-title">
+    <form class="modal-card" id="settings-form" method="dialog">
+      <div class="modal-header">
+        <div>
+          <p class="eyebrow">PRIVATE QUELLE</p>
+          <h2 id="modal-title" class="modal-title">Mit GitHub-Repository verbinden</h2>
+        </div>
+        <button type="button" class="icon-btn" id="modal-close" aria-label="Schließen">✕</button>
+      </div>
+      <p class="modal-intro">
+        Diese Oberfläche enthält keinerlei persönliche Daten. Dein Repository und Token werden ausschließlich lokal auf diesem Gerät (<code>localStorage</code>) gespeichert.
+      </p>
+
+      <div class="form-grid">
+        <label class="field">
+          <span class="field-label">GitHub-Nutzer / Organisation</span>
+          <input type="text" id="cfg-owner" placeholder="z. B. dein-nutzername" required autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Repository</span>
+          <input type="text" id="cfg-repo" placeholder="z. B. workspace" required autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Branch</span>
+          <input type="text" id="cfg-branch" value="main" required autocomplete="off">
+        </label>
+        <label class="field">
+          <span class="field-label">Radar-Ordnerpfad</span>
+          <input type="text" id="cfg-path" placeholder="z. B. bereiche/organisation/radar" required autocomplete="off">
+        </label>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Fine-Grained Personal Access Token (<code>Contents: Read and write</code>)</span>
+        <input type="password" id="cfg-token" placeholder="github_pat_…" autocomplete="off">
+        <span class="field-hint">Wird direkt gegen <code>api.github.com</code> gesendet – nie an Dritte.</span>
+      </label>
+
+      <p class="form-error" id="cfg-error" hidden></p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="cfg-disconnect">Verbindung trennen</button>
+        <div class="modal-actions-right">
+          <button type="button" class="btn-secondary" id="cfg-cancel">Abbrechen</button>
+          <button type="submit" class="btn-primary">Verbinden &amp; laden</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
